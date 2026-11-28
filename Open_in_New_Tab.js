@@ -52,24 +52,34 @@
     LENS_RESULTS_NEW_TAB: true
   };
 
+  // =============================================================================================================
+  // LANGUAGE / STRING TRANSLATIONS
+  // =============================================================================================================
+
+  // If your Dashboard script already defines LANG_LONG and LANG_SHORT, use those definitions instead.
+  const LANG_LONG = (document.documentElement.lang || navigator.language || 'en').trim();
+  const LANG_SHORT = LANG_LONG.split('-')[0].toLowerCase();
+
+  const strings = STRING_TRANSLATIONS();
+  const localizedString = { ...(strings.en ?? {}), ...(strings[LANG_SHORT] ?? {}), ...(strings[LANG_LONG] ?? {}) };
+
+  // Menu labels: add new settings here and in each language below.
   const LABELS = {
-    ALL_LINKS_IN_NEW_TAB: 'All links in new tab',
-    ORGANIZE_MENU_APPS: 'Organize menu apps',
-    REMOVE_GOOGLE_SEARCH_SUFFIX: 'Remove Google search suffix',
-    VOICE_SEARCH_NEW_TAB: 'Voice search in new tab',
-    LENS_RESULTS_NEW_TAB: 'Lens results in new tab'
+    ALL_LINKS_IN_NEW_TAB: localizedString.ALL_LINKS_IN_NEW_TAB,
+    ORGANIZE_MENU_APPS: localizedString.ORGANIZE_MENU_APPS,
+    REMOVE_GOOGLE_SEARCH_SUFFIX: localizedString.REMOVE_GOOGLE_SEARCH_SUFFIX,
+    VOICE_SEARCH_NEW_TAB: localizedString.VOICE_SEARCH_NEW_TAB,
+    LENS_RESULTS_NEW_TAB: localizedString.LENS_RESULTS_NEW_TAB
   };
 
   const cfg = {};
 
   for (const key of Object.keys(DEFAULTS)) cfg[key] = Settings.get(key, DEFAULTS[key]);
 
-  const IS_TOP = window === window.top;
-
   const registerMenu = () => {
-    if (!IS_TOP) return;
     for (const key of Object.keys(DEFAULTS)) {
-      GM_registerMenuCommand(`${cfg[key] ? '✅' : '❌'} ${LABELS[key]}`,
+      // ✅ ❌ 🟢 🔴
+      GM_registerMenuCommand(`${cfg[key] ? '🟢' : '🔴'} ${LABELS[key]}`,
         () => {
           cfg[key] = Settings.set(key, !cfg[key]);
           applySetting(key);
@@ -191,15 +201,6 @@
       else form.removeAttribute('target');
     } catch (_) {}
     return form;
-  };
-
-  const openFromFormPrivileged = (form) => {
-    const box = form?.querySelector('textarea[name="q"], input[name="q"]');
-    if (!box) return false;
-    const query = box.value.trim();
-    if (!query) return false;
-    voiceActive = false;
-    return openSearchPrivileged(query);
   };
 
   const forceNewTab = (link) => {
@@ -534,5 +535,219 @@
   };
 
   document.body ? start() : document.addEventListener('DOMContentLoaded', start, { once: true });
+
+  function STRING_TRANSLATIONS() {
+    return {
+      ar: {
+        ALL_LINKS_IN_NEW_TAB: 'جميع الروابط في علامة تبويب جديدة',
+        ORGANIZE_MENU_APPS: 'تنظيم تطبيقات القائمة',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'إزالة لاحقة بحث Google',
+        VOICE_SEARCH_NEW_TAB: 'البحث الصوتي في علامة تبويب جديدة',
+        LENS_RESULTS_NEW_TAB: 'نتائج Lens في علامة تبويب جديدة'
+      },
+      bn: {
+        ALL_LINKS_IN_NEW_TAB: 'সব লিঙ্ক নতুন ট্যাবে',
+        ORGANIZE_MENU_APPS: 'মেনুর অ্যাপ সাজান',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google সার্চের সাফিক্স সরান',
+        VOICE_SEARCH_NEW_TAB: 'নতুন ট্যাবে ভয়েস সার্চ',
+        LENS_RESULTS_NEW_TAB: 'নতুন ট্যাবে Lens ফলাফল'
+      },
+      cs: {
+        ALL_LINKS_IN_NEW_TAB: 'Všechny odkazy na nové kartě',
+        ORGANIZE_MENU_APPS: 'Uspořádat aplikace v nabídce',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Odebrat příponu vyhledávání Google',
+        VOICE_SEARCH_NEW_TAB: 'Hlasové vyhledávání na nové kartě',
+        LENS_RESULTS_NEW_TAB: 'Výsledky Lens na nové kartě'
+      },
+      da: {
+        ALL_LINKS_IN_NEW_TAB: 'Alle links i nyt faneblad',
+        ORGANIZE_MENU_APPS: 'Organiser menuapps',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Fjern Google-søgesuffiks',
+        VOICE_SEARCH_NEW_TAB: 'Stemmesøgning i nyt faneblad',
+        LENS_RESULTS_NEW_TAB: 'Lens-resultater i nyt faneblad'
+      },
+      de: {
+        ALL_LINKS_IN_NEW_TAB: 'Alle Links in neuem Tab',
+        ORGANIZE_MENU_APPS: 'Menü-Apps organisieren',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google-Suchsuffix entfernen',
+        VOICE_SEARCH_NEW_TAB: 'Sprachsuche in neuem Tab',
+        LENS_RESULTS_NEW_TAB: 'Lens-Ergebnisse in neuem Tab'
+      },
+      el: {
+        ALL_LINKS_IN_NEW_TAB: 'Όλοι οι σύνδεσμοι σε νέα καρτέλα',
+        ORGANIZE_MENU_APPS: 'Οργάνωση εφαρμογών μενού',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Αφαίρεση επιθέματος αναζήτησης Google',
+        VOICE_SEARCH_NEW_TAB: 'Φωνητική αναζήτηση σε νέα καρτέλα',
+        LENS_RESULTS_NEW_TAB: 'Αποτελέσματα Lens σε νέα καρτέλα'
+      },
+      en: {
+        ALL_LINKS_IN_NEW_TAB: 'All links in new tab',
+        ORGANIZE_MENU_APPS: 'Organize menu apps',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Remove Google search suffix',
+        VOICE_SEARCH_NEW_TAB: 'Voice search in new tab',
+        LENS_RESULTS_NEW_TAB: 'Lens results in new tab'
+      },
+      es: {
+        ALL_LINKS_IN_NEW_TAB: 'Todos los enlaces en una pestaña nueva',
+        ORGANIZE_MENU_APPS: 'Organizar aplicaciones del menú',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Quitar el sufijo de la búsqueda de Google',
+        VOICE_SEARCH_NEW_TAB: 'Búsqueda por voz en una pestaña nueva',
+        LENS_RESULTS_NEW_TAB: 'Resultados de Lens en una pestaña nueva'
+      },
+      'es-MX': {
+        // Inherits from es
+      },
+      fi: {
+        ALL_LINKS_IN_NEW_TAB: 'Kaikki linkit uudelle välilehdelle',
+        ORGANIZE_MENU_APPS: 'Järjestä valikon sovellukset',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Poista Google-haun pääte',
+        VOICE_SEARCH_NEW_TAB: 'Puhehaku uudella välilehdellä',
+        LENS_RESULTS_NEW_TAB: 'Lens-tulokset uudella välilehdellä'
+      },
+      fr: {
+        ALL_LINKS_IN_NEW_TAB: 'Tous les liens dans un nouvel onglet',
+        ORGANIZE_MENU_APPS: 'Organiser les applications du menu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Supprimer le suffixe de recherche Google',
+        VOICE_SEARCH_NEW_TAB: 'Recherche vocale dans un nouvel onglet',
+        LENS_RESULTS_NEW_TAB: 'Résultats Lens dans un nouvel onglet'
+      },
+      'fr-CA': {
+        // Inherits from fr
+      },
+      he: {
+        ALL_LINKS_IN_NEW_TAB: 'כל הקישורים בכרטיסייה חדשה',
+        ORGANIZE_MENU_APPS: 'ארגון אפליקציות התפריט',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'הסרת סיומת החיפוש של Google',
+        VOICE_SEARCH_NEW_TAB: 'חיפוש קולי בכרטיסייה חדשה',
+        LENS_RESULTS_NEW_TAB: 'תוצאות Lens בכרטיסייה חדשה'
+      },
+      hi: {
+        ALL_LINKS_IN_NEW_TAB: 'सभी लिंक नए टैब में',
+        ORGANIZE_MENU_APPS: 'मेन्यू ऐप व्यवस्थित करें',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google खोज प्रत्यय हटाएं',
+        VOICE_SEARCH_NEW_TAB: 'नए टैब में वॉइस सर्च',
+        LENS_RESULTS_NEW_TAB: 'नए टैब में Lens परिणाम'
+      },
+      hu: {
+        ALL_LINKS_IN_NEW_TAB: 'Minden hivatkozás új lapon',
+        ORGANIZE_MENU_APPS: 'Menüalkalmazások rendezése',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google-keresés utótagjának eltávolítása',
+        VOICE_SEARCH_NEW_TAB: 'Hangalapú keresés új lapon',
+        LENS_RESULTS_NEW_TAB: 'Lens-találatok új lapon'
+      },
+      it: {
+        ALL_LINKS_IN_NEW_TAB: 'Tutti i link in una nuova scheda',
+        ORGANIZE_MENU_APPS: 'Organizza le app del menu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Rimuovi il suffisso della ricerca Google',
+        VOICE_SEARCH_NEW_TAB: 'Ricerca vocale in una nuova scheda',
+        LENS_RESULTS_NEW_TAB: 'Risultati di Lens in una nuova scheda'
+      },
+      ja: {
+        ALL_LINKS_IN_NEW_TAB: 'すべてのリンクを新しいタブで開く',
+        ORGANIZE_MENU_APPS: 'メニューのアプリを整理',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google 検索のサフィックスを削除',
+        VOICE_SEARCH_NEW_TAB: '音声検索を新しいタブで開く',
+        LENS_RESULTS_NEW_TAB: 'Lens の結果を新しいタブで開く'
+      },
+      ko: {
+        ALL_LINKS_IN_NEW_TAB: '모든 링크를 새 탭에서 열기',
+        ORGANIZE_MENU_APPS: '메뉴 앱 정리',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google 검색 접미사 제거',
+        VOICE_SEARCH_NEW_TAB: '음성 검색을 새 탭에서 열기',
+        LENS_RESULTS_NEW_TAB: 'Lens 결과를 새 탭에서 열기'
+      },
+      nl: {
+        ALL_LINKS_IN_NEW_TAB: 'Alle links in nieuw tabblad',
+        ORGANIZE_MENU_APPS: 'Menu-apps ordenen',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google-zoeksuffix verwijderen',
+        VOICE_SEARCH_NEW_TAB: 'Spraakzoekopdracht in nieuw tabblad',
+        LENS_RESULTS_NEW_TAB: 'Lens-resultaten in nieuw tabblad'
+      },
+      no: {
+        ALL_LINKS_IN_NEW_TAB: 'Alle lenker i ny fane',
+        ORGANIZE_MENU_APPS: 'Organiser menyapper',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Fjern Google-søkesuffiks',
+        VOICE_SEARCH_NEW_TAB: 'Talesøk i ny fane',
+        LENS_RESULTS_NEW_TAB: 'Lens-resultater i ny fane'
+      },
+      pl: {
+        ALL_LINKS_IN_NEW_TAB: 'Wszystkie linki w nowej karcie',
+        ORGANIZE_MENU_APPS: 'Uporządkuj aplikacje w menu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Usuń sufiks wyszukiwania Google',
+        VOICE_SEARCH_NEW_TAB: 'Wyszukiwanie głosowe w nowej karcie',
+        LENS_RESULTS_NEW_TAB: 'Wyniki Lens w nowej karcie'
+      },
+      pt: {
+        ALL_LINKS_IN_NEW_TAB: 'Todos os links em uma nova guia',
+        ORGANIZE_MENU_APPS: 'Organizar apps do menu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Remover sufixo da pesquisa do Google',
+        VOICE_SEARCH_NEW_TAB: 'Pesquisa por voz em uma nova guia',
+        LENS_RESULTS_NEW_TAB: 'Resultados do Lens em uma nova guia'
+      },
+      'pt-PT': {
+        ALL_LINKS_IN_NEW_TAB: 'Todas as ligações num novo separador',
+        ORGANIZE_MENU_APPS: 'Organizar aplicações do menu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Remover sufixo da pesquisa Google',
+        VOICE_SEARCH_NEW_TAB: 'Pesquisa por voz num novo separador',
+        LENS_RESULTS_NEW_TAB: 'Resultados do Lens num novo separador'
+      },
+      ro: {
+        ALL_LINKS_IN_NEW_TAB: 'Toate linkurile în filă nouă',
+        ORGANIZE_MENU_APPS: 'Organizează aplicațiile din meniu',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Elimină sufixul căutării Google',
+        VOICE_SEARCH_NEW_TAB: 'Căutare vocală în filă nouă',
+        LENS_RESULTS_NEW_TAB: 'Rezultate Lens în filă nouă'
+      },
+      ru: {
+        ALL_LINKS_IN_NEW_TAB: 'Все ссылки в новой вкладке',
+        ORGANIZE_MENU_APPS: 'Упорядочить приложения в меню',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Удалить суффикс поиска Google',
+        VOICE_SEARCH_NEW_TAB: 'Голосовой поиск в новой вкладке',
+        LENS_RESULTS_NEW_TAB: 'Результаты Lens в новой вкладке'
+      },
+      sk: {
+        ALL_LINKS_IN_NEW_TAB: 'Všetky odkazy na novej karte',
+        ORGANIZE_MENU_APPS: 'Usporiadať aplikácie v ponuke',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Odstrániť príponu vyhľadávania Google',
+        VOICE_SEARCH_NEW_TAB: 'Hlasové vyhľadávanie na novej karte',
+        LENS_RESULTS_NEW_TAB: 'Výsledky Lens na novej karte'
+      },
+      sv: {
+        ALL_LINKS_IN_NEW_TAB: 'Alla länkar i ny flik',
+        ORGANIZE_MENU_APPS: 'Organisera menyappar',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Ta bort Google-söksuffix',
+        VOICE_SEARCH_NEW_TAB: 'Röstsökning i ny flik',
+        LENS_RESULTS_NEW_TAB: 'Lens-resultat i ny flik'
+      },
+      tr: {
+        ALL_LINKS_IN_NEW_TAB: 'Tüm bağlantılar yeni sekmede',
+        ORGANIZE_MENU_APPS: 'Menü uygulamalarını düzenle',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Google arama son ekini kaldır',
+        VOICE_SEARCH_NEW_TAB: 'Yeni sekmede sesli arama',
+        LENS_RESULTS_NEW_TAB: 'Yeni sekmede Lens sonuçları'
+      },
+      uk: {
+        ALL_LINKS_IN_NEW_TAB: 'Усі посилання в новій вкладці',
+        ORGANIZE_MENU_APPS: 'Упорядкувати програми в меню',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: 'Видалити суфікс пошуку Google',
+        VOICE_SEARCH_NEW_TAB: 'Голосовий пошук у новій вкладці',
+        LENS_RESULTS_NEW_TAB: 'Результати Lens у новій вкладці'
+      },
+      zh: {
+        ALL_LINKS_IN_NEW_TAB: '所有链接在新标签页中打开',
+        ORGANIZE_MENU_APPS: '整理菜单应用',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: '移除 Google 搜索后缀',
+        VOICE_SEARCH_NEW_TAB: '语音搜索在新标签页中打开',
+        LENS_RESULTS_NEW_TAB: 'Lens 结果在新标签页中打开'
+      },
+      'zh-TW': {
+        ALL_LINKS_IN_NEW_TAB: '所有連結在新分頁中開啟',
+        ORGANIZE_MENU_APPS: '整理選單應用程式',
+        REMOVE_GOOGLE_SEARCH_SUFFIX: '移除 Google 搜尋後綴',
+        VOICE_SEARCH_NEW_TAB: '語音搜尋在新分頁中開啟',
+        LENS_RESULTS_NEW_TAB: 'Lens 結果在新分頁中開啟'
+      }
+    };
+  }
 
 })();
