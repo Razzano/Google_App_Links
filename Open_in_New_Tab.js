@@ -15,7 +15,6 @@
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_addValueChangeListener
-// @noframes
 // @downloadURL  https://update.greasyfork.org/scripts/593134/Google%20Apps%20Links%20-%20Open%20in%20New%20Tab.user.js
 // @updateURL    https://update.greasyfork.org/scripts/593134/Google%20Apps%20Links%20-%20Open%20in%20New%20Tab.meta.js
 // @run-at       document-start
@@ -56,14 +55,12 @@
   // LANGUAGE / STRING TRANSLATIONS
   // =============================================================================================================
 
-  // If your Dashboard script already defines LANG_LONG and LANG_SHORT, use those definitions instead.
   const LANG_LONG = (document.documentElement.lang || navigator.language || 'en').trim();
   const LANG_SHORT = LANG_LONG.split('-')[0].toLowerCase();
 
   const strings = STRING_TRANSLATIONS();
   const localizedString = { ...(strings.en ?? {}), ...(strings[LANG_SHORT] ?? {}), ...(strings[LANG_LONG] ?? {}) };
 
-  // Menu labels: add new settings here and in each language below.
   const LABELS = {
     ALL_LINKS_IN_NEW_TAB: localizedString.ALL_LINKS_IN_NEW_TAB,
     ORGANIZE_MENU_APPS: localizedString.ORGANIZE_MENU_APPS,
@@ -75,6 +72,70 @@
   const cfg = {};
 
   for (const key of Object.keys(DEFAULTS)) cfg[key] = Settings.get(key, DEFAULTS[key]);
+
+  const APP_ORDER_1 = ['Earth', 'Calendar', 'Contacts', 'Maps', 'News', 'Photos', 'Play', 'Translate', 'YouTube'];
+  const APP_ORDER_2 = ['Account', 'Arts and Culture', 'Books', 'Blogger', 'Chat', 'Chrome Web Store', 'Drive'];
+
+  let appsSnapshot = null;
+
+  const organizeGoogleApps = () => {
+    if (!cfg.ORGANIZE_MENU_APPS) return;
+    const items = document.querySelectorAll('li[data-is-draggable="true"]');
+    if (items.length < APP_ORDER_1.length + APP_ORDER_2.length) return;
+    const byName = new Map();
+    for (const li of items) {
+      const name = (
+        li.querySelector('[data-text]')?.dataset.text ||
+        li.getAttribute('aria-label') ||
+        li.querySelector('a')?.getAttribute('aria-label') ||
+        li.innerText
+      )?.trim().split('\n')[0];
+      if (name && !byName.has(name)) byName.set(name, li);
+    }
+    const apps1 = APP_ORDER_1.map((n) => byName.get(n));
+    const apps2 = APP_ORDER_2.map((n) => byName.get(n));
+    if (apps1.includes(undefined) || apps2.includes(undefined)) return;
+    const lists = [...new Set([...apps1, ...apps2].map((li) => li.parentElement))];
+    if (lists.length < 2 || lists.includes(null)) return;
+    lists.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const [top, bottom] = lists;
+    const isOrdered = (apps, list) => apps.every((app, i) => list.children[i] === app);
+    if (isOrdered(apps1, top) && isOrdered(apps2, bottom)) return;
+    if (!appsSnapshot || !appsSnapshot.menu1.isConnected || !appsSnapshot.menu2.isConnected) {
+      appsSnapshot = {
+        menu1: top, menu2: bottom,
+        kids1: Array.from(top.children),
+        kids2: Array.from(bottom.children),
+      };
+    }
+    top.prepend(...apps1);
+    bottom.prepend(...apps2);
+  };
+
+  const restoreGoogleApps = () => {
+    const s = appsSnapshot;
+    appsSnapshot = null;
+    if (!s || !s.menu1.isConnected || !s.menu2.isConnected) return;
+    const all = [...s.kids1, ...s.kids2];
+    if (s.menu1.children.length + s.menu2.children.length !== all.length) return;
+    if (!all.every((n) => n.parentElement === s.menu1 || n.parentElement === s.menu2)) return;
+    s.menu1.replaceChildren(...s.kids1);
+    s.menu2.replaceChildren(...s.kids2);
+  };
+
+  if (window.top !== window) {
+    const run = () => { if (cfg.ORGANIZE_MENU_APPS) organizeGoogleApps(); };
+    GM_addValueChangeListener('ORGANIZE_MENU_APPS', (name, oldValue, newValue) => {
+      cfg.ORGANIZE_MENU_APPS = newValue === undefined ? DEFAULTS.ORGANIZE_MENU_APPS : newValue;
+      if (cfg.ORGANIZE_MENU_APPS) run(); else restoreGoogleApps();
+    });
+    const startFrame = () => {
+      run();
+      new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+    };
+    document.body ? startFrame() : document.addEventListener('DOMContentLoaded', startFrame, { once: true });
+    return;
+  }
 
   const registerMenu = () => {
     for (const key of Object.keys(DEFAULTS)) {
@@ -165,6 +226,7 @@
       setInterval(watchLensUrl, 500);
     } catch (_) {}
   };
+
   patchHistoryForLens();
 
   GM_addStyle(`
@@ -314,57 +376,6 @@
     }
   }, true);
 
-  const APP_ORDER_1 = ['Earth', 'Calendar', 'Contacts', 'Maps', 'News', 'Photos', 'Play', 'Translate', 'YouTube'];
-  const APP_ORDER_2 = ['Account', 'Arts and Culture', 'Books', 'Blogger', 'Chat', 'Chrome Web Store', 'Drive'];
-
-  let appsOrganized = false;
-  let appsSnapshot = null;
-
-  const organizeGoogleApps = () => {
-    if (!cfg.ORGANIZE_MENU_APPS || appsOrganized) return;
-    const items = document.querySelectorAll('li[data-is-draggable="true"] span[data-text]');
-    if (items.length < APP_ORDER_1.length + APP_ORDER_2.length) return;
-    const byName = new Map();
-    for (const span of items) {
-      const name = span.dataset.text;
-      if (!byName.has(name)) byName.set(name, span.closest('li'));
-    }
-    const apps1 = APP_ORDER_1.map((n) => byName.get(n));
-    const apps2 = APP_ORDER_2.map((n) => byName.get(n));
-    if (apps1.includes(undefined) || apps2.includes(undefined)) return;
-    const menu1 = apps1[0].parentElement;
-    const menu2 = apps2[0].parentElement;
-    if (!menu1 || !menu2 || menu1 === menu2) return;
-    const isOrdered = (apps, menu) => apps.every((app, i) => menu.children[i] === app);
-    if (isOrdered(apps1, menu1) && isOrdered(apps2, menu2)) {
-      appsOrganized = true;
-      return;
-    }
-    appsSnapshot = {
-      menu1, menu2,
-      kids1: Array.from(menu1.children),
-      kids2: Array.from(menu2.children),
-    };
-    const frag1 = document.createDocumentFragment();
-    const frag2 = document.createDocumentFragment();
-    for (const app of apps1) frag1.append(app);
-    for (const app of apps2) frag2.append(app);
-    menu2.prepend(frag1);
-    menu1.prepend(frag2);
-  };
-
-  const restoreGoogleApps = () => {
-    appsOrganized = false;
-    const s = appsSnapshot;
-    appsSnapshot = null;
-    if (!s || !s.menu1.isConnected || !s.menu2.isConnected) return;
-    const all = [...s.kids1, ...s.kids2];
-    if (s.menu1.children.length + s.menu2.children.length !== all.length) return;
-    if (!all.every((n) => n.parentElement === s.menu1 || n.parentElement === s.menu2)) return;
-    s.menu1.replaceChildren(...s.kids1);
-    s.menu2.replaceChildren(...s.kids2);
-  };
-
   let voicePatched = false;
   let voiceActive = false;
 
@@ -408,6 +419,7 @@
       };
     }
   };
+
   patchFormMethods();
 
   document.addEventListener('submit', (e) => {
@@ -470,7 +482,7 @@
       }
       if (m.type === 'attributes' && cfg.ALL_LINKS_IN_NEW_TAB && m.target.matches?.('a[href]')) forceNewTab(m.target);
     }
-    if (cfg.ORGANIZE_MENU_APPS && !appsOrganized) organizeGoogleApps();
+    if (cfg.ORGANIZE_MENU_APPS) organizeGoogleApps();
   });
 
   const TITLE_SUFFIX = ' - Google Search';
@@ -509,9 +521,9 @@
         applyVoiceTargets();
         break;
       case 'ORGANIZE_MENU_APPS':
-        if (cfg[key]) { appsOrganized = false; organizeGoogleApps(); }
-        else restoreGoogleApps();
-        break;
+  if (cfg[key]) organizeGoogleApps();
+  else restoreGoogleApps();
+  break;
       case 'REMOVE_GOOGLE_SEARCH_SUFFIX':
         if (cfg[key]) cleanGoogleTitle();
         else restoreGoogleTitle();
