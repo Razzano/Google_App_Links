@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Google Apps Links - Open in New Tab
 // @namespace    srazzano
-// @version      1.6.3
+// @version      1.6.4
 // @description  Forces Google Home Page links to open in new tabs
 // @license      MIT
 // @author       Sonny Razzano a.k.a. srazzano
@@ -124,11 +124,58 @@
   };
 
   if (window.top !== window) {
-    const run = () => { if (cfg.ORGANIZE_MENU_APPS) organizeGoogleApps(); };
+    const FRAME_NONE = '__none__';
+
+    const fixFrameLink = (a) => {
+      if (!cfg.ALL_LINKS_IN_NEW_TAB || a.dataset.newTabFixed) return;
+      a.dataset.newTabFixed = '1';
+      a.dataset.origTarget = a.getAttribute('target') ?? FRAME_NONE;
+      a.dataset.origRel = a.getAttribute('rel') ?? FRAME_NONE;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    };
+
+    const fixFrameLinks = () => {
+      if (!cfg.ALL_LINKS_IN_NEW_TAB) return;
+      document.querySelectorAll('a[href]').forEach(fixFrameLink);
+    };
+
+    const restoreFrameLinks = () => {
+      document.querySelectorAll('a[data-new-tab-fixed]').forEach((a) => {
+        const t = a.dataset.origTarget, r = a.dataset.origRel;
+        if (t === FRAME_NONE || t === undefined) a.removeAttribute('target'); else a.setAttribute('target', t);
+        if (r === FRAME_NONE || r === undefined) a.removeAttribute('rel'); else a.setAttribute('rel', r);
+        delete a.dataset.newTabFixed;
+        delete a.dataset.origTarget;
+        delete a.dataset.origRel;
+      });
+    };
+
+    const run = () => {
+      if (cfg.ORGANIZE_MENU_APPS) organizeGoogleApps();
+      fixFrameLinks();
+    };
+
     GM_addValueChangeListener('ORGANIZE_MENU_APPS', (name, oldValue, newValue) => {
       cfg.ORGANIZE_MENU_APPS = newValue === undefined ? DEFAULTS.ORGANIZE_MENU_APPS : newValue;
       if (cfg.ORGANIZE_MENU_APPS) run(); else restoreGoogleApps();
     });
+
+    GM_addValueChangeListener('ALL_LINKS_IN_NEW_TAB', (name, oldValue, newValue) => {
+      cfg.ALL_LINKS_IN_NEW_TAB = newValue === undefined ? DEFAULTS.ALL_LINKS_IN_NEW_TAB : newValue;
+      if (cfg.ALL_LINKS_IN_NEW_TAB) fixFrameLinks(); else restoreFrameLinks();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!cfg.ALL_LINKS_IN_NEW_TAB || e.defaultPrevented) return;
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const a = e.target.closest?.('a[href]');
+      if (!a || a.target === '_blank') return;
+      if (!/^https?:/i.test(a.href)) return;
+      e.preventDefault();
+      window.open(a.href, '_blank', 'noopener,noreferrer');
+    }, true);
+
     const startFrame = () => {
       run();
       new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
@@ -521,9 +568,9 @@
         applyVoiceTargets();
         break;
       case 'ORGANIZE_MENU_APPS':
-  if (cfg[key]) organizeGoogleApps();
-  else restoreGoogleApps();
-  break;
+        if (cfg[key]) organizeGoogleApps();
+        else restoreGoogleApps();
+        break;
       case 'REMOVE_GOOGLE_SEARCH_SUFFIX':
         if (cfg[key]) cleanGoogleTitle();
         else restoreGoogleTitle();
