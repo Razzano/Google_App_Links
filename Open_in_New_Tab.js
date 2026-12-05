@@ -1,13 +1,12 @@
 // ==UserScript==
 // @name         Google Apps Links - Open in New Tab
 // @namespace    srazzano
-// @version      1.6.4
+// @version      1.6.6
 // @description  Forces Google Home Page links to open in new tabs
 // @license      MIT
 // @author       Sonny Razzano a.k.a. srazzano
 // @icon         https://raw.githubusercontent.com/Razzano/Images/master/googleicon64.png
-// @match        https://*.google.com/*
-// @match        https://google.com/*
+// @include      /^https:\/\/([\w-]+\.)*google\.(com?\.[a-z]{2}|[a-z]{2,3})\/.*$/
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -70,7 +69,6 @@
   };
 
   const cfg = {};
-
   for (const key of Object.keys(DEFAULTS)) cfg[key] = Settings.get(key, DEFAULTS[key]);
 
   const APP_ORDER_1 = ['Earth', 'Calendar', 'Contacts', 'Maps', 'News', 'Photos', 'Play', 'Translate', 'YouTube'];
@@ -215,12 +213,14 @@
   const LENS_MARKER = 'lens_newtab=1';
   const NONE = '__none__';
 
+  const SEARCH_ORIGIN = 'https://www.google.' + (location.hostname.match(/(?:^|\.)google\.(.+)$/)?.[1] ?? 'com');
+
   const isLensResultUrl = (url) => {
     try {
       const u = new URL(url, location.href);
       if (!u.search.includes('vsrid=')) return false;
-      if (u.hostname.includes('lens.google.com')) return true;
-      if (u.hostname.includes('google.com') && u.pathname.startsWith('/search')) return true;
+      if (u.hostname.includes('lens.google.')) return true;
+      if (u.hostname.includes('google.') && u.pathname.startsWith('/search')) return true;
       return false;
     } catch (_) { return false; }
   };
@@ -240,7 +240,7 @@
       opened = !!w;
     }
     if (opened) {
-      try { location.replace('https://www.google.com/'); }
+      try { location.replace(SEARCH_ORIGIN + '/'); }
       catch (_) { history.back(); }
       return true;
     }
@@ -289,13 +289,13 @@
   const openSearch = (text) => {
     const query = (text ?? '').trim();
     if (!query) return;
-    window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+    window.open(`${SEARCH_ORIGIN}/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
   };
 
   const openSearchPrivileged = (text) => {
     const query = (text ?? '').trim();
     if (!query) return false;
-    const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    const url = `${SEARCH_ORIGIN}/search?q=${encodeURIComponent(query)}`;
     try {
       if (typeof GM_openInTab === 'function') { GM_openInTab(url, { active: true, insert: true }); return true; }
     } catch (_) { }
@@ -416,7 +416,7 @@
     if (!link) return;
     if (
       link.closest('.gb_A, .apps-menu, [role="menu"]') ||
-      (link.href.includes('google.com') &&
+      (link.href.includes('google.') &&
         (link.href.includes('/?authuser=') || link.href.includes('accounts.google')))
     ) {
       forceNewTab(link);
@@ -532,16 +532,26 @@
     if (cfg.ORGANIZE_MENU_APPS) organizeGoogleApps();
   });
 
-  const TITLE_SUFFIX = ' - Google Search';
+  const TITLE_SUFFIX_RE = /\s+[-–—]\s+[^-–—]*Google[^-–—]*$/i;
+  let removedTitleSuffix = '';
+  let lastCleanedTitle = '';
 
   function cleanGoogleTitle() {
     if (!cfg.REMOVE_GOOGLE_SEARCH_SUFFIX) return;
-    if (document.title.endsWith(TITLE_SUFFIX)) document.title = document.title.replace(TITLE_SUFFIX, '');
+    if (!location.pathname.startsWith('/search')) return;
+    const title = document.title;
+    if (!title || title === lastCleanedTitle) return;
+    const m = title.match(TITLE_SUFFIX_RE);
+    if (!m) return;
+    removedTitleSuffix = m[0];
+    lastCleanedTitle = title.slice(0, m.index);
+    document.title = lastCleanedTitle;
   }
 
   function restoreGoogleTitle() {
-    if (!location.pathname.startsWith('/search')) return;
-    if (document.title && !document.title.endsWith(TITLE_SUFFIX)) document.title += TITLE_SUFFIX;
+    if (!location.pathname.startsWith('/search') || !removedTitleSuffix) return;
+    if (document.title === lastCleanedTitle) document.title += removedTitleSuffix;
+    lastCleanedTitle = '';
   }
 
   let titleWatched = false;
